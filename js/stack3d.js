@@ -199,6 +199,7 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
 
   // ---------- Interaction ----------
   let hovered = -1, px = 0, py = 0, tpx = 0, tpy = 0, progress = 0;
+  let over = false, calm = 1;   // calm eases to 0 while the cursor is over the stack, so the breathing settles
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function hit(e) {
     const r = canvas.getBoundingClientRect();
@@ -218,10 +219,15 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
   window.addEventListener("pointermove", (e) => {
     if (!visible || !fine.matches) return;
     const r = host.getBoundingClientRect();
+    // Hold still while the cursor is over the stack, so slabs and labels don't drift away from what you aim at.
+    over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    kick();
+    if (over) return;
     tpx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.8)));
     tpy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.8)));
     kick();
   }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => { over = false; kick(); });
 
   // ---------- Animation loop (runs only while the hero is on screen) ----------
   let visible = false, raf = 0, t0 = 0, last = 0;
@@ -235,7 +241,8 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
     const dt = Math.min(0.05, (now - (last || now)) / 1000) || 0.016; last = now;
     const lerp = 1 - Math.pow(0.0015, dt);  // frame-rate independent smoothing
     px += (tpx - px) * lerp; py += (tpy - py) * lerp;
-    const idle = reduced ? 0 : Math.sin(t * 0.8) * 0.07;
+    calm += ((over ? 0 : 1) - calm) * lerp * 0.7;
+    const idle = reduced ? 0 : Math.sin(t * 0.8) * 0.05 * calm;
     const sway = !reduced && !fine.matches ? Math.sin(t * 0.35) * 0.12 : 0;
     const gap = GAP * (1 + idle) + progress * 1.1;
     world.rotation.y = px * 0.2 + sway + progress * 0.55;
@@ -247,7 +254,8 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
       const enter = reduced ? 1 : (t - 0.15 - (N - 1 - i) * 0.07) / 0.8;   // bottom layer lands first
       if (enter < 1) busy = true;
       const e = reduced ? 1 : back(enter), o = ease(enter * 1.6);
-      s.group.position.set(0, (N - 1 - i) * gap + (1 - e) * 5 + s.hover * 0.3, 0).addScaledVector(FRONT, s.hover * 0.55);
+      s.restY = (N - 1 - i) * gap + (1 - e) * 5;
+      s.group.position.set(0, s.restY + s.hover * 0.3, 0).addScaledVector(FRONT, s.hover * 0.55);
       s.cap.opacity = s.side.opacity = o;
       for (const m of s.tileMats) m[0].opacity = m[1].opacity = o * (m.ghost ? 0.3 : 1);
       for (const m of s.spriteMats) m.opacity = o;
@@ -258,9 +266,10 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
     shadow.scale.setScalar(1 + progress * 0.4);
     world.updateMatrixWorld();
     renderer.render(scene, camera);
-    // Labels: pin each one to its slab's right-hand corner.
+    // Labels: pin each one to its slab's right-hand corner at rest. A label must not ride along when its slab
+    // lifts, or hovering the label would move it out from under the cursor and the click would miss.
     for (const s of slabs) {
-      corner.set(W / 2 + 0.05, 0, -W / 2 - 0.05).applyMatrix4(s.group.matrixWorld).project(camera);
+      corner.set(W / 2 + 0.05, s.restY, -W / 2 - 0.05).applyMatrix4(world.matrixWorld).project(camera);
       mid.copy(corner);
       const x = (mid.x + 1) / 2 * cw, y = (1 - mid.y) / 2 * ch;
       s.label.style.transform = `translate(${x + 10}px, ${y}px) translateY(-50%)`;
