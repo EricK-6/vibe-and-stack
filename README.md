@@ -9,7 +9,9 @@ hosting if you let them. V&S: Vibe & Stack is a visual playground for beginners 
 architecture *before* they prompt. You explore every layer of a real product, see what each technology does and why
 some pieces can't work together, and write down your reasons. Then you hand your AI a brief it has to follow.
 
-![V&S: Vibe & Stack home screen in dark mode](docs/hero-dark.png)
+[![Demo: hover the 3D stack, jump into a layer, add React, see Nuxt locked with the reason, add and remove Next.js, then review the blueprint](docs/demo.gif)](https://erick-6.github.io/vibe-and-stack/)
+
+<sub>Hover the 3D stack, jump into a layer, add React, see why Nuxt is locked, add and remove Next.js, then review the blueprint.</sub>
 
 ## Highlights
 
