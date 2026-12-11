@@ -52,6 +52,11 @@
   const tooltip = $("#tooltip");
   const cardEls = new Map();
   const panels = [];
+  // Phones get a vertical journey; anything without a real hover (phones, tablets) gets tap-to-open sheets.
+  const mqPhone = matchMedia("(max-width: 900px)");
+  const mqHover = matchMedia("(hover: hover) and (pointer: fine)");
+  const vertical = () => mqPhone.matches;
+  const canHover = () => mqHover.matches;
 
   /* ================= Build the journey ================= */
   const MOSAIC = ["react", "be-py", "postgresql", "docker", "nextjs", "aws", "vue", "be-go", "redis", "kubernetes", "tailwind", "figma",
@@ -84,7 +89,7 @@
 
   function buildManifesto() {
     const steps = [
-      ["Explore", `Walk through ${LAYERS.length} layers and ${CAT_LIST.length} categories. Every card explains itself in plain English, with an everyday comparison.`, "Hover anything"],
+      ["Explore", `Walk through ${LAYERS.length} layers and ${CAT_LIST.length} categories. Every card explains itself in plain English, with an everyday comparison.`, canHover() ? "Hover anything" : "Tap anything"],
       ["Question", "Pieces that can't work together won't merge, and you'll see exactly why. Each layer asks you the questions a senior engineer would.", "Nothing merges blindly"],
       ["Own it", "Write down why you chose each piece. Then hand your AI a brief it has to follow, instead of letting it decide for you.", "Export an AI brief"],
     ];
@@ -163,7 +168,7 @@
     const grid = $(".grid", el);
     cat.items.forEach((t, i) => {
       const it = ITEMS.get(t[0]);
-      const card = h(`<button class="card" draggable="true" data-id="${it.id}" aria-pressed="false" aria-label="${esc(it.name)}" style="--i:${Math.min(i, 30)}">
+      const card = h(`<button class="card" draggable="${canHover()}" data-id="${it.id}" aria-pressed="false" aria-label="${esc(it.name)}" style="--i:${Math.min(i, 30)}">
         <span class="mark l"></span><span class="mark r"></span>${it.pop ? '<span class="pop" title="Popular choice"></span>' : ""}
         <img src="${icon(it.id)}" alt="" loading="lazy" decoding="async" draggable="false">
         <span class="name">${esc(it.name)}</span>
@@ -216,6 +221,7 @@
 
   /* ================= Layout ================= */
   function layoutGrids() {
+    if (vertical()) { for (const g of $$(".grid", track)) { g.style.gridTemplateRows = ""; g.style.width = ""; } return; }
     const cs = getComputedStyle(document.documentElement);
     const cw = parseFloat(cs.getPropertyValue("--card-w"));
     const ch = parseFloat(cs.getPropertyValue("--card-h"));
@@ -232,12 +238,16 @@
   // Cards fade in the first time their category scrolls into view.
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-  }, { root: track, rootMargin: "0px 120px 0px 120px" });
+  }, { root: track, rootMargin: "160px" });
   $$(".grid", track).forEach((g) => io.observe(g));
 
-  /* ================= Smooth horizontal wheel scrolling ================= */
+  /* ================= Scrolling: smooth sideways on desktop, native vertical on phones ================= */
   let pos = 0, target = 0, raf = 0;
   const maxX = () => track.scrollWidth - track.clientWidth;
+  const scrollPos = () => (vertical() ? track.scrollTop : track.scrollLeft);
+  const scrollMax = () => (vertical() ? track.scrollHeight - track.clientHeight : maxX());
+  const panelStart = (p) => (vertical() ? p.el.offsetTop : p.el.offsetLeft);
+  const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
   function tick() {
     const d = target - pos;
     if (Math.abs(d) < 0.5) { pos = target; track.scrollLeft = pos; raf = 0; return; }
@@ -246,11 +256,18 @@
     raf = requestAnimationFrame(tick);
   }
   function scrollToX(x) {
+    if (vertical()) {
+      const to = Math.max(0, Math.min(scrollMax(), x)), h = track.clientHeight, d = to - track.scrollTop;
+      // Long jumps snap most of the way, then glide the last bit, so they never feel sluggish.
+      if (Math.abs(d) > h * 2) track.scrollTop = to - Math.sign(d) * h * 0.8;
+      track.scrollTo({ top: to, behavior: smooth() });
+      return;
+    }
     target = Math.max(0, Math.min(maxX(), x));
     if (!raf) { pos = track.scrollLeft; raf = requestAnimationFrame(tick); }
   }
   window.addEventListener("wheel", (e) => {
-    if (document.querySelector(".modal-backdrop") || e.ctrlKey) return;
+    if (vertical() || document.querySelector(".modal-backdrop, .sheet-backdrop") || e.ctrlKey) return;
     const dRaw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     const delta = dRaw * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerWidth : 1);
     if (e.target.closest("#dock")) { e.preventDefault(); $("#dock-chips").scrollLeft += delta; return; }
@@ -270,19 +287,24 @@
 
   let activePanel = null;
   function onScroll() {
-    const x = track.scrollLeft, w = track.clientWidth;
-    $("#progress-bar").style.width = `${(x / Math.max(1, maxX())) * 100}%`;
+    const x = scrollPos(), w = vertical() ? track.clientHeight : track.clientWidth;
+    $("#progress-bar").style.width = `${(x / Math.max(1, scrollMax())) * 100}%`;
     let cur = panels[0];
-    for (const p of panels) if (p.el.offsetLeft <= x + w * 0.35) cur = p;
+    for (const p of panels) if (panelStart(p) <= x + w * 0.35) cur = p;
     if (cur !== activePanel) {
       activePanel = cur;
-      for (const it of $$(".nav-item", nav)) it.classList.toggle("active", it.dataset.layer === cur.layer);
+      for (const it of $$(".nav-item", nav)) {
+        const on = it.dataset.layer === cur.layer;
+        it.classList.toggle("active", on);
+        // On phones the layer tabs scroll sideways: keep the active one in view.
+        if (on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: it.offsetLeft - (nav.clientWidth - it.offsetWidth) / 2, behavior: smooth() });
+      }
     }
   }
   function panelIndexAt() {
-    const x = track.scrollLeft + 4;
+    const x = scrollPos() + 4;
     let idx = 0;
-    panels.forEach((p, i) => { if (p.el.offsetLeft <= x) idx = i; });
+    panels.forEach((p, i) => { if (panelStart(p) <= x) idx = i; });
     return idx;
   }
   function jump(id) {
@@ -291,13 +313,14 @@
     const i = panels.findIndex((p) => p.id === id);
     if (i >= 0) jumpToPanel(i);
   }
-  function jumpToPanel(i) { i = Math.max(0, Math.min(panels.length - 1, i)); scrollToX(panels[i].el.offsetLeft); }
+  function jumpToPanel(i) { i = Math.max(0, Math.min(panels.length - 1, i)); scrollToX(panelStart(panels[i])); }
   function goToCard(id) {
     const card = cardEls.get(id);
     if (!card) return;
     card.closest(".grid").classList.add("in");
     const r = card.getBoundingClientRect();
-    scrollToX(track.scrollLeft + r.left - window.innerWidth / 2 + r.width / 2);
+    if (vertical()) scrollToX(track.scrollTop + r.top - track.getBoundingClientRect().top - track.clientHeight / 2 + r.height / 2);
+    else scrollToX(track.scrollLeft + r.left - window.innerWidth / 2 + r.width / 2);
     card.classList.remove("pulse"); void card.offsetWidth; card.classList.add("pulse");
     setTimeout(() => card.classList.remove("pulse"), 2600);
   }
@@ -305,15 +328,15 @@
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); closeModal(); openSearch(); return; }
-    if (e.key === "Escape") { closeModal(); closeSearch(true); return; }
-    if ((e.target.matches && e.target.matches("input, textarea")) || document.querySelector(".modal-backdrop")) return;
+    if (e.key === "Escape") { closeModal(); closeSheet(); closeSearch(true); return; }
+    if ((e.target.matches && e.target.matches("input, textarea")) || document.querySelector(".modal-backdrop, .sheet-backdrop")) return;
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod || e.altKey) return;
     if (e.key === "/") { e.preventDefault(); openSearch(); return; }
     if (e.key === "?") { e.preventDefault(); showShortcuts(); return; }
     if (e.key.toLowerCase() === "t") { e.preventDefault(); toggleTheme(); return; }
     if (e.key.toLowerCase() === "r") { e.preventDefault(); jump("review"); return; }
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !vertical()) {
       e.preventDefault(); if (!raf) target = track.scrollLeft; scrollToX(target + (e.key === "ArrowRight" ? 420 : -420));
     } else if (e.key === "PageDown") { e.preventDefault(); jump("next"); }
     else if (e.key === "PageUp") { e.preventDefault(); jump("prev"); }
@@ -572,8 +595,8 @@
   /* ================= Tooltip ================= */
   let tipFor = null, tipTimer = 0;
   function hideTip() { clearTimeout(tipTimer); tooltip.classList.remove("show"); tipFor = null; }
-  function showTip(card) {
-    const id = card.dataset.id;
+  // Everything we know about a card, shared by the hover tooltip (desktop) and the bottom sheet (touch).
+  function cardDetails(id, touch) {
     const it = ITEMS.get(id);
     const cat = CATS.get(it.cat);
     const ev = evals.get(id) || E.evaluate(id, state.sel);
@@ -584,25 +607,30 @@
     }).join("")}</div>` : "";
     let cls, text;
     switch (ev.state) {
-      case "selected": cls = "sel"; text = "<b>In your blueprint.</b> Click to remove."; break;
+      case "selected": cls = "sel"; text = `<b>In your blueprint.</b>${touch ? "" : " Click to remove."}`; break;
       case "blocked": cls = "bad"; text = `<b>Can't be combined.</b> ${esc(E.explain(ev.reason))}`; break;
       case "conflict": case "breaks":
-        cls = "warn"; text = `<b>Clashes with your picks.</b> ${esc(ev.state === "conflict" ? E.explain(ev.reason) : ev.broken.map(E.explain).join(" "))} Click to see your options.`; break;
+        cls = "warn"; text = `<b>Clashes with your picks.</b> ${esc(ev.state === "conflict" ? E.explain(ev.reason) : ev.broken.map(E.explain).join(" "))}${touch ? "" : " Click to see your options."}`; break;
       default: {
         const sim = state.sel.slice();
         const r = E.tryAdd(id, sim, false);
         cls = ev.occupant ? "swap" : "ok";
-        text = "<b>Compatible.</b> Click or drag to add.";
+        text = `<b>Compatible.</b>${touch ? "" : " Click or drag to add."}`;
         if (ev.occupant) text += ` Replaces ${esc(ITEMS.get(ev.occupant).name)}.`;
         if (r.added.length) text += ` Also adds ${esc(names(r.added.map((a) => a.id)))}.`;
       }
     }
-    tooltip.innerHTML = `
+    const alts = alternatives(id);
+    return `
       <div class="tt-head"><img src="${icon(id)}" alt=""><div><div class="tt-name">${esc(it.name)}</div><div class="tt-cat">${esc(cat.name)}</div></div></div>
       <div class="tt-tags"><span><span class="lv l${it.level}"><i></i><i></i><i></i></span>${LEVEL[it.level]}</span>${it.pop ? '<span><span class="star"></span>Popular</span>' : ""}</div>
       <p class="tt-desc">${esc(it.desc)}</p>${needs}
-      <div class="tt-alts"><span class="lab">Also consider</span>${alternatives(id).map((a) => `<span class="alt"><img src="${icon(a.id)}" alt="">${esc(a.name)}</span>`).join("")}</div>
+      ${alts.length ? `<div class="tt-alts"><span class="lab">Also consider</span>${alts.map((a) => `<button class="alt" data-alt="${a.id}" tabindex="-1"><img src="${icon(a.id)}" alt="">${esc(a.name)}</button>`).join("")}</div>` : ""}
       <div class="tt-status ${cls}"><span class="m"></span><span>${text}</span></div>`;
+  }
+  function showTip(card) {
+    if (!canHover()) return;
+    tooltip.innerHTML = cardDetails(card.dataset.id, false);
     const r = card.getBoundingClientRect();
     const tw = 320, th = tooltip.offsetHeight || 260;
     let left = r.right + 14;
@@ -614,6 +642,46 @@
     tooltip.classList.add("show");
     tipFor = card;
   }
+
+  /* ================= Bottom sheet (touch screens) ================= */
+  function closeSheet() {
+    const s = $(".sheet-backdrop");
+    if (!s) return;
+    s.classList.add("out");
+    setTimeout(() => s.remove(), 220);
+  }
+  function openSheet(id) {
+    $$(".sheet-backdrop").forEach((x) => x.remove());
+    const it = ITEMS.get(id);
+    const ev = evals.get(id) || E.evaluate(id, state.sel);
+    let btn;
+    switch (ev.state) {
+      case "selected": btn = `<button class="btn btn-lg" data-sa="remove">Remove from blueprint</button>`; break;
+      case "blocked": btn = `<button class="btn btn-lg" disabled>Can't be added with your current picks</button>`; break;
+      case "conflict": case "breaks": btn = `<button class="btn btn-primary btn-lg" data-sa="add">See swap options</button>`; break;
+      default: btn = `<button class="btn btn-primary btn-lg" data-sa="add">${ev.occupant ? `Swap in ${esc(it.name)}` : "Add to blueprint"}</button>`;
+    }
+    const sheet = h(`<div class="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(it.name)}">
+      <div class="sheet-grab" aria-hidden="true"></div>${cardDetails(id, true)}
+      <div class="sheet-actions">${btn}<button class="btn btn-lg btn-ghost" data-sa="close">Close</button></div></div></div>`);
+    sheet.addEventListener("click", (e) => {
+      if (e.target === sheet || e.target.closest("[data-sa=close]")) { closeSheet(); return; }
+      const alt = e.target.closest("[data-alt]");
+      if (alt) { openSheet(alt.dataset.alt); return; }
+      const a = e.target.closest("[data-sa]");
+      if (!a) return;
+      closeSheet();
+      if (a.dataset.sa === "remove") removeCard(id); else attempt(id, cardEls.get(id));
+    });
+    // Swipe the sheet down to dismiss it.
+    const panel = $(".sheet", sheet);
+    let y0 = null, dy = 0;
+    panel.addEventListener("touchstart", (e) => { if (panel.scrollTop <= 0) { y0 = e.touches[0].clientY; dy = 0; } }, { passive: true });
+    panel.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); panel.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    panel.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; if (dy > 90) closeSheet(); else panel.style.transform = ""; });
+    document.body.append(sheet);
+  }
+
   track.addEventListener("mouseover", (e) => {
     const card = e.target.closest(".card");
     if (!card || card === tipFor) return;
@@ -645,6 +713,7 @@
     const card = e.target.closest(".card");
     if (card && track.contains(card)) {
       const id = card.dataset.id;
+      if (!canHover()) { openSheet(id); return; }
       if (state.sel.includes(id)) removeCard(id); else attempt(id, card);
       if (tipFor === card) showTip(card);
       return;
@@ -782,7 +851,14 @@
   function openSearch() { search.focus(); search.select(); runSearch(); }
   function pickResult(el) {
     if (!el) return;
-    if (el.dataset.sr) { goToCard(el.dataset.sr); results.classList.remove("open"); return; }
+    if (el.dataset.sr) {
+      const id = el.dataset.sr;
+      goToCard(id);
+      if (canHover()) { results.classList.remove("open"); return; }
+      closeSearch(true);
+      setTimeout(() => openSheet(id), 450);
+      return;
+    }
     const c = cmdMap.get(el.dataset.cmd);
     closeSearch(true);
     if (c) c.run();
@@ -942,7 +1018,7 @@
     const imgs = $$(".mosaic img");
     const pool = MOSAIC.slice(24);
     setInterval(() => {
-      if (document.hidden || track.scrollLeft > window.innerWidth || !pool.length) return;
+      if (document.hidden || scrollPos() > (vertical() ? track.clientHeight : window.innerWidth) || !pool.length) return;
       const img = imgs[Math.floor(Math.random() * imgs.length)];
       const next = pool.shift();
       pool.push(img.dataset.id);
@@ -952,12 +1028,23 @@
   }
 
   /* ================= Boot ================= */
+  $("#dock-empty").textContent = canHover() ? "Drop cards here" : "Tap a card to add it";
   layoutGrids();
   render();
   onScroll();
   startMosaic();
   let rz = 0;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { layoutGrids(); onScroll(); target = pos = track.scrollLeft; }, 120); });
+  // Rotating a tablet or resizing past the phone breakpoint flips the scroll direction: stay on the same section.
+  mqPhone.addEventListener("change", () => {
+    const keep = activePanel;
+    hideTip(); layoutGrids();
+    requestAnimationFrame(() => {
+      track.scrollTop = 0; track.scrollLeft = 0;
+      if (keep) { if (vertical()) track.scrollTop = keep.el.offsetTop; else track.scrollLeft = keep.el.offsetLeft; }
+      pos = target = track.scrollLeft; activePanel = null; onScroll();
+    });
+  });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutGrids(); onScroll(); });
   $("#theme-btn").setAttribute("aria-pressed", isDark());
   openSharedFromHash();

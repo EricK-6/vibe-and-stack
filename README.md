@@ -2,7 +2,7 @@
 
 **You pick the stack. AI brings the vibes.**
 
-**[Live demo → erick-6.github.io/vibe-and-stack](https://erick-6.github.io/vibe-and-stack/)** · best on a desktop browser
+**[Live demo → erick-6.github.io/vibe-and-stack](https://erick-6.github.io/vibe-and-stack/)** · works on desktop, tablet and phone
 
 AI coding assistants can write code in seconds, and they will also quietly choose your database, framework and
 hosting if you let them. V&S: Vibe & Stack is a visual playground for beginners and "vibe coders" to design their software
@@ -23,6 +23,7 @@ some pieces can't work together, and write down your reasons. Then you hand your
 | **Share links** | The whole blueprint, including your reasons, is encoded in the URL. No backend or account needed. |
 | **Light and dark mode** | Follows the system setting, remembers your choice and switches with a circular reveal animation. Dark logos get generated dark-mode variants. |
 | **Keyboard first** | ⌘K command menu, undo and redo (⌘Z / ⇧⌘Z), arrow keys, and a shortcuts screen (`?`). |
+| **Works on any screen** | Sideways scrolling on desktop, a vertical journey on phones and upright tablets, and tap-to-open bottom sheets wherever there's no hover. |
 
 <table>
   <tr>
@@ -34,6 +35,22 @@ some pieces can't work together, and write down your reasons. Then you hand your
     <td><img src="docs/decisions-light.png" alt="Decision log with reasons for each choice"></td>
   </tr>
 </table>
+
+### On a phone
+
+<p>
+  <img src="docs/mobile-intro.png" alt="Home screen on a phone" width="240">
+  <img src="docs/mobile-sheet.png" alt="Bottom sheet with card details on a phone" width="240">
+  <img src="docs/mobile-dark.png" alt="Category in dark mode on a phone" width="240">
+</p>
+
+## Try it in a minute
+
+1. Open the [live demo](https://erick-6.github.io/vibe-and-stack/) and pick **Web app / SaaS** under "What are you building?".
+2. Scroll to **Templates** and load **SaaS web app**.
+3. Go to **Frontend Framework** and try **Vue.js**. The app explains what would break and offers a swap.
+4. Hover **Pinia** (or tap it on a phone) to see a card that's locked, and why.
+5. Open your **blueprint**, write a reason for a few choices, and click **Copy AI brief**.
 
 ## Run it
 
@@ -98,6 +115,8 @@ It writes 229 dark variants, and the app switches image sources when the theme c
   something, ★ means popular. Colour comes from the logos, not the interface.
 - **Explanations everywhere:** every refusal, swap and auto-add comes with a reason in plain English, because the point
   is to learn, not just to click.
+- **Same app, any device:** phones get a vertical scroll and bottom sheets instead of a squeezed desktop layout. The
+  compatibility engine and all features are shared; only the layout and the input model change.
 - **Respects the user:** `prefers-color-scheme`, `prefers-reduced-motion`, visible focus rings and keyboard access
   throughout.
 
