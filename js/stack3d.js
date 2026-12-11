@@ -213,7 +213,8 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   canvas.addEventListener("pointermove", (e) => { if (fine.matches) setHover(hit(e)); });
   canvas.addEventListener("pointerleave", () => setHover(-1));
-  canvas.addEventListener("click", (e) => { const i = hit(e); if (i >= 0) onPick(layers[i].id); });
+  // With a mouse, open the layer that's visibly lifted (the stack keeps breathing under a still cursor).
+  canvas.addEventListener("click", (e) => { const i = fine.matches && hovered >= 0 ? hovered : hit(e); if (i >= 0) onPick(layers[i].id); });
   window.addEventListener("pointermove", (e) => {
     if (!visible || !fine.matches) return;
     const r = host.getBoundingClientRect();
