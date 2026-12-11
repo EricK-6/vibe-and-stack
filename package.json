@@ -1,0 +1,12 @@
+{
+  "name": "vibe-and-stack",
+  "private": true,
+  "version": "2.0.0",
+  "description": "You pick the stack. AI brings the vibes. A beginner-friendly, horizontally scrolling playground for designing software architecture.",
+  "scripts": {
+    "start": "node tools/serve.mjs 5317",
+    "check": "node tools/check-data.mjs && node tools/test-engine.mjs",
+    "icons": "node tools/fetch-icons.mjs && node tools/dark-icons.mjs",
+    "icons:dark": "node tools/dark-icons.mjs"
+  }
+}

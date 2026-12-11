@@ -1,0 +1,108 @@
+# V&S: Vibe & Stack
+
+**You pick the stack. AI brings the vibes.**
+
+**[Live demo → erick-6.github.io/vibe-and-stack](https://erick-6.github.io/vibe-and-stack/)** · best on a desktop browser
+
+AI coding assistants can write code in seconds, and they will also quietly choose your database, framework and
+hosting if you let them. V&S: Vibe & Stack is a visual playground for beginners and "vibe coders" to design their software
+architecture *before* they prompt. You explore every layer of a real product, see what each technology does and why
+some pieces can't work together, and write down your reasons. Then you hand your AI a brief it has to follow.
+
+![V&S: Vibe & Stack home screen in dark mode](docs/hero-dark.png)
+
+## Highlights
+
+| | |
+|---|---|
+| **802 technologies, 52 categories, 9 layers** | From frontend frameworks to vector databases, CI/CD, payments, IoT and Web3. Each card has a real logo, a plain-English description, a difficulty level and an everyday comparison. |
+| **A compatibility engine that explains itself** | Cards that can't work together refuse to merge, and the app says why: *"Pinia needs Vue.js, but you chose React as your Frontend Framework."* Reasons follow chains of dependencies. |
+| **Think before you pick** | Each layer starts with the questions a senior engineer would ask. Tooltips suggest alternatives worth comparing. |
+| **Decision log** | Write a one-sentence reason for each choice. The review shows how many choices you've explained. |
+| **AI brief export** | One click copies a prompt that tells an AI assistant to use exactly your stack, explain its work and ask before adding anything. |
+| **Share links** | The whole blueprint, including your reasons, is encoded in the URL. No backend or account needed. |
+| **Light and dark mode** | Follows the system setting, remembers your choice and switches with a circular reveal animation. Dark logos get generated dark-mode variants. |
+| **Keyboard first** | ⌘K command menu, undo and redo (⌘Z / ⇧⌘Z), arrow keys, and a shortcuts screen (`?`). |
+
+<table>
+  <tr>
+    <td><img src="docs/layer-dark.png" alt="A layer page with 'Ask yourself first' questions"></td>
+    <td><img src="docs/tooltip-dark.png" alt="Tooltip with compatibility status and alternatives"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/review-light.png" alt="Review screen with architecture diagram"></td>
+    <td><img src="docs/decisions-light.png" alt="Decision log with reasons for each choice"></td>
+  </tr>
+</table>
+
+## Run it
+
+```sh
+npm start          # http://localhost:5317
+npm run check      # validate the data and run the compatibility tests
+```
+
+Requires Node 18 or newer. There are no dependencies to install.
+
+## How it's built
+
+No framework, no bundler and no npm packages, on purpose. The whole app is plain HTML, CSS and JavaScript, which keeps
+it fast to load and easy to read.
+
+```
+index.html            page shell, sets the theme before first paint
+css/style.css         design tokens (light + dark), layout, components
+js/data/*.js          the 802 cards, one array per technology
+js/guide.js           project types, templates, diagram layout, per-layer questions
+js/engine.js          the compatibility engine (runs in the browser and in Node)
+js/app.js             UI: horizontal track, cards, dock, tooltips, review, exports
+tools/                data checks, engine tests, icon download, dark-logo generator, static server
+```
+
+### The compatibility engine
+
+Each card declares what it **needs**, what it **provides** and what it **conflicts** with:
+
+```js
+["prisma", "Prisma", "d:prisma", "…", 1, 1, "be:js;sql,mongodb"]
+// needs: (a JavaScript or TypeScript backend) AND (a SQL database OR MongoDB)
+```
+
+- **Pick-one categories** (frontend framework, cloud provider…) act as slots: picking another card swaps it in.
+- **Locked:** a requirement can no longer be met by anything, so the card can't be added. The engine searches through
+  providers recursively, so it also catches indirect dead ends (shadcn/ui → React → a JS frontend, but you chose Elm).
+- **Clashes:** adding the card would conflict with, or break, something you've already chosen. You get a swap dialog
+  listing exactly what would be removed.
+- **Auto-add:** when only one card can satisfy a requirement, it's added for you (Django adds Python, S3 adds AWS).
+
+Evaluating all 802 cards against the current blueprint takes about 30 ms, so the whole board updates on every click.
+`tools/test-engine.mjs` covers 25 scenarios, plus loading every template without conflicts.
+
+### Dark-mode logos
+
+Many brand logos are black (Vercel, GitHub, Next.js) or have a dark wordmark (AWS), so they disappear on a dark
+background. Inverting every logo with a CSS filter would ruin brand colours. Instead, `tools/dark-icons.mjs` reads each
+SVG and works out which colours are dark and unsaturated:
+
+- **Single-colour logos:** dark and light are swapped.
+- **Multi-colour logos:** only the dark parts are lightened, keeping their hue (Django's green stays green).
+- **Dark details on top of colour** (the letters on the JavaScript square): left alone.
+
+It writes 229 dark variants, and the app switches image sources when the theme changes.
+
+### Design decisions
+
+- **Horizontal scrolling** turns the architecture into a journey: one category per screen, in the order you'd actually
+  decide things. The mouse wheel drives a smoothed scroll with eased inertia.
+- **One visual signal per state:** a black ring means selected, a lock means unavailable, ⇄ means it would replace
+  something, ★ means popular. Colour comes from the logos, not the interface.
+- **Explanations everywhere:** every refusal, swap and auto-add comes with a reason in plain English, because the point
+  is to learn, not just to click.
+- **Respects the user:** `prefers-color-scheme`, `prefers-reduced-motion`, visible focus rings and keyboard access
+  throughout.
+
+## Credits
+
+Logos come from [Devicon](https://devicon.dev) and [Simple Icons](https://simpleicons.org), downloaded once into
+`assets/icons/` by `npm run icons`. Concepts like REST or Webhooks, and brands missing from both sets, get a
+generated emoji or initials tile. All trademarks belong to their owners.

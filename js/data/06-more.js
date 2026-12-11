@@ -1,0 +1,202 @@
+SB.cat({ id: "testing", layer: "quality", name: "Testing & Code Quality", pick: "many",
+  what: "Automated tests check that your code still works after every change. Unit tests check small pieces; end-to-end tests click through the real app.",
+  analogy: "Crash-testing a car before selling it." }, [
+  ["jest", "Jest", "d:jest", "Popular JavaScript testing framework with mocks and snapshots.", 1, 1, "fe:js,be:js", "", "vitest"],
+  ["vitest", "Vitest", "d:vitest|s:vitest", "Very fast, Jest-compatible test runner powered by Vite.", 1, 1, "fe:js,be:js"],
+  ["mocha", "Mocha", "d:mocha", "Flexible JavaScript test framework, often paired with Chai.", 2, 0, "fe:js,be:js"],
+  ["jasmine", "Jasmine", "d:jasmine", "Behavior-driven JavaScript testing framework, long used with Angular.", 2, 0, "fe:js,be:js"],
+  ["testinglib", "Testing Library", "s:testinglibrary", "Test UI components the way users use them, by visible text and role.", 1, 0, "fe:js"],
+  ["storybook", "Storybook", "d:storybook", "Build and test UI components in isolation, like a living style guide.", 2, 0, "fe:js"],
+  ["cypress", "Cypress", "d:cypressio|s:cypress", "Write end-to-end tests that click through your app in a real browser.", 1, 1, "", "", "playwright"],
+  ["playwright", "Playwright", "d:playwright", "Microsoft's fast, reliable end-to-end testing for Chromium, Firefox and WebKit.", 2, 1],
+  ["selenium", "Selenium", "d:selenium", "The original browser automation tool, with support for many languages.", 2, 0],
+  ["puppeteer", "Puppeteer", "d:puppeteer", "Control Chrome with JavaScript for testing, scraping and PDFs.", 2, 0],
+  ["pytest", "pytest", "d:pytest", "Simple, powerful testing for Python.", 1, 1, "be-py"],
+  ["junit", "JUnit", "d:junit", "The standard unit testing framework for Java and Kotlin.", 2, 1, "jvm"],
+  ["mockito", "Mockito", "d:java", "Create fake objects (mocks) in Java tests.", 2, 0, "jvm"],
+  ["xunit", "xUnit / NUnit", "d:dot-net", "Unit testing frameworks for .NET.", 2, 0, "dotnet"],
+  ["rspec", "RSpec", "d:rspec", "Readable behavior-driven testing for Ruby.", 2, 0, "be-ruby"],
+  ["phpunit", "PHPUnit", "d:phpunit|d:php", "The standard testing framework for PHP.", 2, 0, "be-php"],
+  ["gotest", "Go testing", "d:go", "Go's built-in test tool: just run go test.", 1, 0, "be-go"],
+  ["k6", "Grafana k6", "d:k6|s:k6", "Load testing: simulate thousands of users hitting your API.", 2, 0],
+  ["jmeter", "Apache JMeter", "d:jmeter|s:apachejmeter", "Classic Java tool for load and performance testing.", 2, 0],
+  ["locust", "Locust", "s:locust|g:🦗", "Write load tests in Python.", 2, 0],
+  ["postman", "Postman", "d:postman", "Send API requests, save collections and automate API tests.", 1, 1],
+  ["insomnia", "Insomnia", "s:insomnia", "Open-source API client for REST, GraphQL and gRPC.", 1, 0],
+  ["appium", "Appium", "d:appium|s:appium", "Automate tests on real iOS and Android apps.", 2, 0],
+  ["detox", "Detox", "g:📱", "End-to-end testing for React Native apps.", 3, 0, "rn"],
+  ["sonarqube", "SonarQube", "d:sonarqube", "Continuous code quality and security scanning.", 2, 0]
+]);
+
+SB.cat({ id: "observability", layer: "quality", name: "Monitoring & Observability", pick: "many",
+  what: "Once your app is live you need to know when it is slow or broken. Metrics show numbers, logs show events, traces follow one request through the system.",
+  analogy: "The dashboard and warning lights in a car." }, [
+  ["sentry", "Sentry", "d:sentry", "Captures errors and crashes with stack traces so you can fix bugs fast.", 1, 1],
+  ["prometheus", "Prometheus", "d:prometheus", "Collects metrics (CPU, requests, errors) and lets you query and alert on them.", 3, 1],
+  ["grafana", "Grafana", "d:grafana", "Dashboards for metrics, logs and traces from many sources.", 2, 1],
+  ["datadog", "Datadog", "d:datadog", "All-in-one hosted monitoring: metrics, logs, traces and alerts.", 2, 1],
+  ["newrelic", "New Relic", "d:newrelic", "Application performance monitoring and observability platform.", 2, 0],
+  ["elk", "Elastic Stack (ELK)", "d:kibana|d:elasticsearch", "Elasticsearch, Logstash and Kibana: collect, search and visualize logs.", 3, 0],
+  ["loki", "Grafana Loki", "d:grafana", "Cost-effective log aggregation that pairs with Grafana.", 2, 0],
+  ["otel", "OpenTelemetry", "d:opentelemetry|s:opentelemetry", "Vendor-neutral standard for collecting traces, metrics and logs.", 3, 0],
+  ["jaeger", "Jaeger", "d:jaegertracing|s:jaeger", "Distributed tracing: follow one request across many services.", 3, 0],
+  ["splunk", "Splunk", "s:splunk", "Enterprise platform for searching and analyzing machine data and logs.", 3, 0],
+  ["dynatrace", "Dynatrace", "s:dynatrace", "AI-assisted application monitoring for enterprises.", 3, 0],
+  ["honeycomb", "Honeycomb", "s:honeycomb|g:🍯", "Observability for exploring detailed event data.", 3, 0],
+  ["cloudwatch", "Amazon CloudWatch", "s:amazoncloudwatch|d:amazonwebservices", "Metrics, logs and alarms for AWS resources.", 2, 0, "aws"],
+  ["azuremonitor", "Azure Monitor", "d:azure", "Monitoring for Azure and on-premises resources.", 2, 0, "azure"],
+  ["gcp-ops", "Google Cloud Observability", "d:googlecloud", "Monitoring and logging on Google Cloud.", 2, 0, "gcp"],
+  ["pagerduty", "PagerDuty", "s:pagerduty", "Alerts the on-call engineer when production breaks.", 2, 0],
+  ["betterstack", "Better Stack", "s:betterstack", "Uptime monitoring, status pages and logs in one.", 1, 0],
+  ["logrocket", "LogRocket", "s:logrocket", "Session replay: watch what users did right before a bug happened.", 1, 0, "fe:js"]
+]);
+
+SB.cat({ id: "security", layer: "quality", name: "Security & Secrets", pick: "many",
+  what: "Protect your users and your data: HTTPS certificates, secret storage, vulnerability scanning and firewalls.",
+  analogy: "Locks, alarms and a safe for the valuables." }, [
+  ["owasp", "OWASP Top 10", "s:owasp", "The famous list of the most critical web security risks every developer should know.", 1, 1],
+  ["letsencrypt", "Let's Encrypt", "s:letsencrypt", "Free HTTPS certificates so your site gets the padlock.", 1, 1],
+  ["vault", "HashiCorp Vault", "d:vault|s:vault", "Securely store and control access to secrets, keys and passwords.", 3, 0],
+  ["secretsmanager", "AWS Secrets Manager", "s:awssecretsmanager|d:amazonwebservices", "Store and rotate secrets on AWS.", 2, 0, "aws"],
+  ["keyvault", "Azure Key Vault", "d:azure", "Keys, secrets and certificates on Azure.", 2, 0, "azure"],
+  ["doppler", "Doppler", "s:doppler|g:🔐", "Sync environment variables and secrets across your team and environments.", 1, 0],
+  ["snyk", "Snyk", "s:snyk", "Finds known vulnerabilities in your dependencies and containers.", 1, 0],
+  ["dependabot", "Dependabot", "s:dependabot", "Automatically opens pull requests to update vulnerable dependencies.", 1, 1, "github"],
+  ["trivy", "Trivy", "d:trivy|s:trivy", "Scans container images and code for vulnerabilities.", 2, 0],
+  ["zap", "ZAP", "s:zap|s:owasp", "Free security scanner that finds common web vulnerabilities.", 2, 0],
+  ["burp", "Burp Suite", "s:burpsuite", "Professional toolkit for web security testing.", 3, 0],
+  ["cf-waf", "Cloudflare WAF", "d:cloudflare", "Web application firewall that blocks attacks and bots before they reach your server.", 2, 0],
+  ["wireguard", "WireGuard", "s:wireguard", "Simple, fast, modern VPN for securely connecting servers.", 2, 0],
+  ["tailscale", "Tailscale", "s:tailscale", "Zero-config private network between your devices and servers.", 1, 0]
+]);
+
+SB.cat({ id: "ide", layer: "quality", name: "Editors, IDEs & AI Assistants", pick: "many",
+  what: "Where you actually write code. A good editor gives you autocomplete, debugging and error highlighting, and AI assistants can help write code.",
+  analogy: "Your desk, pen and a helpful colleague sitting next to you." }, [
+  ["vscode", "VS Code", "d:vscode", "Free, lightweight, extensible code editor. The most popular editor in the world.", 1, 1],
+  ["intellij", "IntelliJ IDEA", "d:intellij", "Powerful IDE for Java and Kotlin by JetBrains.", 2, 0],
+  ["pycharm", "PyCharm", "d:pycharm", "JetBrains' IDE for Python.", 1, 0],
+  ["webstorm", "WebStorm", "d:webstorm", "JetBrains' IDE for JavaScript and TypeScript.", 1, 0],
+  ["visualstudio", "Visual Studio", "d:visualstudio", "Microsoft's full IDE for C#, C++ and .NET.", 2, 0],
+  ["xcode", "Xcode", "d:xcode", "Apple's IDE for iOS and macOS apps.", 2, 0],
+  ["androidstudio", "Android Studio", "d:androidstudio", "Google's official IDE for Android apps.", 2, 0],
+  ["neovim", "Neovim", "d:neovim", "Keyboard-driven, highly customizable terminal editor.", 3, 0],
+  ["eclipse", "Eclipse", "d:eclipse", "Long-standing open-source IDE, popular for Java.", 2, 0],
+  ["sublime", "Sublime Text", "d:sublime", "Fast, minimal text editor.", 1, 0],
+  ["zed", "Zed", "s:zedindustries|d:zed", "High-performance collaborative code editor written in Rust.", 2, 0],
+  ["cursor", "Cursor", "s:cursor|g:🖱️", "AI-first code editor built on VS Code.", 1, 0],
+  ["copilot", "GitHub Copilot", "s:githubcopilot|d:github", "AI pair programmer that suggests code as you type.", 1, 1],
+  ["claude-code", "Claude Code", "s:claude|s:anthropic", "Agentic coding assistant that works in your terminal and IDE.", 1, 0]
+]);
+
+SB.cat({ id: "payments", layer: "services", name: "Payments & Billing", pick: "many",
+  what: "Never handle card numbers yourself. Payment providers process cards, subscriptions and refunds securely, for a small fee per transaction.",
+  analogy: "The card terminal at the checkout counter." }, [
+  ["stripe", "Stripe", "d:stripe|s:stripe", "Developer-friendly payments: cards, subscriptions, invoices and hosted checkout pages.", 1, 1],
+  ["paypal", "PayPal", "d:paypal|s:paypal", "Widely trusted online payments and wallet.", 1, 1],
+  ["square", "Square", "s:square", "Payments for online and in-person (point of sale) businesses.", 1, 0],
+  ["braintree", "Braintree", "s:braintree|s:paypal", "PayPal-owned gateway for cards, PayPal and Venmo.", 2, 0],
+  ["adyen", "Adyen", "s:adyen", "Enterprise payment platform used by large global brands.", 3, 0],
+  ["paddle", "Paddle", "s:paddle", "Merchant of record for SaaS: handles payments, taxes and compliance for you.", 1, 0],
+  ["lemonsqueezy", "Lemon Squeezy", "s:lemonsqueezy", "Simple merchant-of-record payments for digital products.", 1, 0],
+  ["razorpay", "Razorpay", "s:razorpay", "Popular payment gateway in India.", 1, 0],
+  ["tosspayments", "Toss Payments", "s:toss|g:💳", "Popular payment gateway in South Korea.", 1, 0],
+  ["mollie", "Mollie", "s:mollie", "Easy payments for European businesses.", 1, 0],
+  ["klarna", "Klarna", "s:klarna", "Buy now, pay later checkout option.", 1, 0],
+  ["applepay", "Apple Pay", "s:applepay", "One-tap payments on Apple devices.", 2, 0],
+  ["googlepay", "Google Pay", "s:googlepay", "One-tap payments on Android and Chrome.", 2, 0]
+]);
+
+SB.cat({ id: "comms", layer: "services", name: "Email, SMS & Notifications", pick: "many",
+  what: "Services that reliably deliver emails, text messages and push notifications, so your messages don't land in spam.",
+  analogy: "The post office and the town crier." }, [
+  ["resend", "Resend", "s:resend", "Modern email API for developers. Build emails with React.", 1, 1],
+  ["sendgrid", "SendGrid", "s:sendgrid|g:✉️", "Send transactional and marketing emails through an API (by Twilio).", 1, 1],
+  ["mailgun", "Mailgun", "s:mailgun", "Email API for sending, receiving and tracking emails.", 1, 0],
+  ["ses", "Amazon SES", "s:amazonsimpleemailservice|d:amazonwebservices", "Low-cost email sending on AWS.", 2, 0, "aws"],
+  ["postmark", "Postmark", "s:postmark|g:📮", "Fast, reliable transactional email.", 1, 0],
+  ["mailchimp", "Mailchimp", "s:mailchimp", "Email marketing and newsletters.", 1, 0],
+  ["brevo", "Brevo", "s:brevo", "Email, SMS and marketing automation.", 1, 0],
+  ["twilio", "Twilio", "d:twilio|s:twilio", "APIs for SMS, voice calls, WhatsApp and verification codes.", 1, 1],
+  ["vonage", "Vonage", "s:vonage", "Communication APIs for SMS, voice and video.", 2, 0],
+  ["fcm", "Firebase Cloud Messaging", "d:firebase", "Free push notifications to Android, iOS and the web.", 1, 1, "firebase"],
+  ["apns", "Apple Push Notifications", "d:apple", "Apple's service for delivering push notifications to iPhones and Macs.", 2, 0],
+  ["onesignal", "OneSignal", "s:onesignal|g:🔔", "Push, email and in-app messaging with a friendly dashboard.", 1, 0],
+  ["novu", "Novu", "s:novu|g:🔔", "Open-source notification infrastructure (email, SMS, push, in-app).", 2, 0],
+  ["intercom", "Intercom", "s:intercom", "Customer chat widget, help center and support inbox.", 1, 0]
+]);
+
+SB.cat({ id: "analytics", layer: "services", name: "Analytics & Experimentation", pick: "many",
+  what: "Learn how people use your product: page views, button clicks, funnels, heatmaps and A/B tests. Feature flags let you switch features on or off without deploying.",
+  analogy: "Footfall counters and customer surveys in a shop." }, [
+  ["ga", "Google Analytics", "d:googleanalytics|s:googleanalytics", "Free, widely used website traffic analytics.", 1, 1],
+  ["posthog", "PostHog", "s:posthog", "Open-source all-in-one: product analytics, session replay, feature flags and A/B tests.", 1, 1],
+  ["mixpanel", "Mixpanel", "s:mixpanel", "Product analytics: track events, funnels and retention.", 2, 0],
+  ["amplitude", "Amplitude", "s:amplitude|g:📈", "Product analytics for understanding user behavior.", 2, 0],
+  ["plausible", "Plausible", "s:plausibleanalytics", "Simple, privacy-friendly analytics without cookies.", 1, 0],
+  ["umami", "Umami", "s:umami|g:📊", "Open-source, privacy-focused website analytics.", 1, 0],
+  ["matomo", "Matomo", "s:matomo", "Open-source Google Analytics alternative you can self-host.", 1, 0],
+  ["segment", "Segment", "s:segment", "Collect user events once and send them to all your tools.", 2, 0],
+  ["hotjar", "Hotjar", "s:hotjar", "Heatmaps and session recordings to see how users behave.", 1, 0],
+  ["launchdarkly", "LaunchDarkly", "s:launchdarkly", "Feature flags: turn features on or off for specific users without deploying.", 2, 0],
+  ["optimizely", "Optimizely", "s:optimizely|g:🧪", "A/B testing and experimentation platform.", 2, 0]
+]);
+
+SB.cat({ id: "cms", layer: "services", name: "CMS & E-commerce Platform", pick: "many",
+  what: "A CMS lets non-developers edit website content. A headless CMS serves that content through an API to any frontend. Commerce platforms run online stores.",
+  analogy: "A shop's content team and its till system, ready made." }, [
+  ["wordpress", "WordPress", "d:wordpress", "Powers over 40% of websites. Easy content management with themes and plugins.", 1, 1],
+  ["strapi", "Strapi", "d:strapi|s:strapi", "Open-source headless CMS in Node.js: define content types and get an API.", 1, 1],
+  ["contentful", "Contentful", "s:contentful", "Hosted headless CMS for structured content delivered through an API.", 1, 0],
+  ["sanity", "Sanity", "d:sanity|s:sanity", "Customizable content platform with real-time collaborative editing.", 2, 0],
+  ["payload", "Payload CMS", "s:payloadcms|g:📦", "TypeScript headless CMS that installs right inside your Next.js app.", 2, 0, "nextjs"],
+  ["ghost", "Ghost", "d:ghost|s:ghost", "Publishing platform for blogs and paid newsletters.", 1, 0],
+  ["directus", "Directus", "s:directus", "Turns any SQL database into an API with a friendly admin app.", 1, 0, "sql"],
+  ["storyblok", "Storyblok", "s:storyblok", "Headless CMS with a visual drag-and-drop editor.", 1, 0],
+  ["prismic", "Prismic", "s:prismic", "Headless website builder with reusable content slices.", 1, 0],
+  ["decap", "Decap CMS", "s:decapcms|s:netlify", "Git-based CMS: content is saved as Markdown files in your repository.", 1, 0, "github,gitlab,bitbucket"],
+  ["drupal", "Drupal", "d:drupal", "Powerful open-source CMS for complex, large sites.", 2, 0],
+  ["joomla", "Joomla", "d:joomla", "Open-source CMS for websites and portals.", 1, 0],
+  ["webflow", "Webflow", "d:webflow|s:webflow", "Visually design, build and host websites without code.", 1, 0],
+  ["shopify", "Shopify", "s:shopify", "Complete e-commerce platform: products, checkout, payments and themes.", 1, 1, "", "", "woocommerce,magento,bigcommerce"],
+  ["woocommerce", "WooCommerce", "d:woocommerce|s:woocommerce", "Turns WordPress into an online store.", 1, 0, "wordpress"],
+  ["magento", "Adobe Commerce (Magento)", "d:magento", "Enterprise e-commerce platform written in PHP.", 3, 0],
+  ["bigcommerce", "BigCommerce", "s:bigcommerce", "Hosted e-commerce platform for growing brands.", 1, 0],
+  ["medusa", "Medusa", "s:medusa|g:🛒", "Open-source, customizable commerce engine in Node.js.", 2, 0, "be:js"],
+  ["saleor", "Saleor", "s:saleor|g:🛒", "Headless, GraphQL-first commerce platform written in Python.", 2, 0]
+]);
+
+SB.cat({ id: "iot", layer: "special", name: "IoT & Embedded", pick: "many",
+  what: "The Internet of Things connects physical devices (sensors, lights, machines) to software. It needs small boards, light protocols and device management.",
+  analogy: "Giving everyday objects a tiny brain and a phone line." }, [
+  ["arduino", "Arduino", "d:arduino", "Beginner-friendly microcontroller boards for electronics projects (sensors, LEDs, motors).", 1, 1],
+  ["raspberrypi", "Raspberry Pi", "d:raspberrypi", "Credit-card-sized Linux computer for home servers, robots and IoT hubs.", 1, 1],
+  ["esp32", "ESP32", "s:espressif", "Cheap Wi-Fi and Bluetooth microcontroller, the go-to chip for connected devices.", 2, 0],
+  ["mqtt", "MQTT", "s:mqtt", "Lightweight publish/subscribe protocol designed for IoT devices on unreliable networks.", 2, 1],
+  ["mosquitto", "Eclipse Mosquitto", "s:eclipsemosquitto", "Popular open-source MQTT message broker.", 2, 0, "mqtt"],
+  ["micropython", "MicroPython", "d:micropython|s:micropython", "Python for microcontrollers like the ESP32 and Raspberry Pi Pico.", 1, 0],
+  ["platformio", "PlatformIO", "s:platformio", "Professional tooling for embedded development inside VS Code.", 2, 0],
+  ["freertos", "FreeRTOS", "s:freertos|g:⏱️", "Small real-time operating system for microcontrollers.", 3, 0],
+  ["zephyr", "Zephyr RTOS", "s:zephyrproject|g:🌬️", "Scalable real-time OS for connected, resource-constrained devices.", 3, 0],
+  ["nodered", "Node-RED", "d:nodered|s:nodered", "Wire devices and APIs together visually with drag-and-drop flows.", 1, 0],
+  ["homeassistant", "Home Assistant", "s:homeassistant", "Open-source smart home automation platform.", 1, 0],
+  ["awsiot", "AWS IoT Core", "d:amazonwebservices", "Connect and manage billions of devices on AWS.", 3, 0, "aws"],
+  ["azureiot", "Azure IoT Hub", "d:azure", "Device connectivity and management on Azure.", 3, 0, "azure"],
+  ["lorawan", "LoRaWAN", "s:lorawan|g:📡", "Long-range, low-power wireless network for sensors.", 3, 0]
+]);
+
+SB.cat({ id: "web3", layer: "special", name: "Blockchain & Web3", pick: "many",
+  what: "Blockchains are shared databases that no single company controls. Smart contracts are programs that run on them.",
+  analogy: "A public ledger copied in thousands of towns, so nobody can secretly change it." }, [
+  ["ethereum", "Ethereum", "d:ethereum|s:ethereum", "Programmable blockchain for smart contracts, tokens and decentralized apps.", 3, 1],
+  ["solidity", "Solidity", "d:solidity", "The main language for writing Ethereum smart contracts.", 3, 1, "ethereum,polygon"],
+  ["polygon", "Polygon", "s:polygon", "Ethereum-compatible network with lower fees.", 3, 0],
+  ["solana", "Solana", "d:solana|s:solana", "High-speed blockchain whose smart contracts are written in Rust.", 3, 0],
+  ["hardhat", "Hardhat", "d:hardhat|s:hardhat", "Ethereum development environment to compile, test and deploy contracts.", 3, 0, "solidity", "", "foundry"],
+  ["foundry", "Foundry", "s:foundry|g:⚒️", "Fast smart-contract toolkit where tests are written in Solidity.", 3, 0, "solidity"],
+  ["ethersjs", "ethers.js", "s:ethers|g:🔷", "JavaScript library to talk to Ethereum wallets and contracts.", 2, 0, "fe:js,be:js;ethereum,polygon"],
+  ["web3js", "web3.js", "d:web3js|s:web3dotjs", "The original JavaScript library for Ethereum.", 2, 0, "fe:js,be:js;ethereum,polygon"],
+  ["metamask", "MetaMask", "s:metamask", "Popular crypto wallet browser extension for connecting to dApps.", 1, 0],
+  ["ipfs", "IPFS", "s:ipfs", "Peer-to-peer network for storing and sharing files by their content.", 2, 0],
+  ["chainlink", "Chainlink", "s:chainlink", "Oracles that bring real-world data onto blockchains.", 3, 0]
+]);
