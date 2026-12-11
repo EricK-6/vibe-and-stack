@@ -64,15 +64,18 @@
     "angular", "spring", "graphql", "terraform", "firebase", "supabase", "node", "fastapi", "laravel", "gcp", "azure", "grafana",
     "godot", "swiftui", "vite", "nginx", "expo", "sentry", "tensorflow", "elasticsearch", "rails", "be-java", "be-kotlin", "claude"].filter((id) => ITEMS.has(id));
 
+  // Each word sits in its own clipping box and rises into place, one after another.
+  const kinetic = (text, from = 0) => text.split(" ").map((w, i) => `<span class="kw" aria-hidden="true"><span style="--d:${from + i}">${esc(w)}</span></span>`).join(" ");
+
   function buildIntro() {
     const tiles = MOSAIC.slice(0, 24).map((id, i) => (i === 5 || i === 18) ? `<div class="tile ghost"></div>` : `<div class="tile"><img src="${icon(id)}" alt="" data-id="${id}"></div>`).join("");
     const el = h(`<section class="panel intro" data-panel="intro">
       <div class="hero">
         <div class="eyebrow"><span class="live"></span>${ITEMS.size} technologies · ${CAT_LIST.length} categories · ${LAYERS.length} layers</div>
-        <h1>You pick the stack. <span class="dim">AI brings the vibes.</span></h1>
+        <h1 aria-label="You pick the stack. AI brings the vibes.">${kinetic("You pick the stack.")} <span class="dim">${kinetic("AI brings the vibes.", 4)}</span></h1>
         <p class="sub">AI can write your code, but it shouldn't quietly choose your architecture. Scroll through every layer of a real product, learn what each piece does, and see why some pieces won't fit together.</p>
         <div class="cta">
-          <button class="btn btn-primary btn-lg" data-jump="next">Start building <span class="arr">→</span></button>
+          <button class="btn btn-primary btn-lg magnetic" data-jump="next">Start building <span class="arr">→</span></button>
           <div class="scroll-hint"><div class="mouse"></div>or just scroll</div>
         </div>
         <div class="building">
@@ -82,6 +85,7 @@
         </div>
       </div>
       <div class="mosaic" aria-hidden="true">${tiles}</div>
+      <div class="stack3d" role="group" aria-label="Your stack in 3D. Pick a layer to explore it."><div class="s3-cap"></div></div>
     </section>`);
     track.append(el);
     panels.push({ id: "intro", el, layer: null });
@@ -132,6 +136,7 @@
     const cats = CAT_LIST.filter((c) => c.layer === layer.id);
     const qs = (SB.questions && SB.questions[layer.id]) || [];
     const el = h(`<section class="panel layer-panel" data-panel="layer-${layer.id}" style="--c:${layer.color}">
+      <div class="lp-ghost" aria-hidden="true">${pad(li + 1)}</div>
       <div class="lp-main">
         <div class="layer-num">Layer ${pad(li + 1)} / ${pad(LAYERS.length)}</div>
         <h2>${esc(layer.name)}</h2>
@@ -289,6 +294,7 @@
   function onScroll() {
     const x = scrollPos(), w = vertical() ? track.clientHeight : track.clientWidth;
     $("#progress-bar").style.width = `${(x / Math.max(1, scrollMax())) * 100}%`;
+    if (stack3d) stack3d.setProgress(x / w);
     let cur = panels[0];
     for (const p of panels) if (panelStart(p) <= x + w * 0.35) cur = p;
     if (cur !== activePanel) {
@@ -369,6 +375,7 @@
     renderReco();
     renderDock(base);
     renderReview(base);
+    syncStack();
     save();
   }
 
@@ -973,6 +980,7 @@
       if (m && DARK_ICONS.has(m[1])) img.src = icon(m[1]);
     }
     $("#theme-btn").setAttribute("aria-pressed", t === "dark");
+    if (stack3d) { stack3d.setTheme(t === "dark"); syncStack(); }
   }
   // Circular reveal from the toggle (View Transitions API), with a plain switch as fallback.
   function toggleTheme(e) {
@@ -1014,10 +1022,11 @@
   }
 
   /* ================= Hero mosaic ================= */
+  let mosaicTimer = 0;
   function startMosaic() {
     const imgs = $$(".mosaic img");
     const pool = MOSAIC.slice(24);
-    setInterval(() => {
+    mosaicTimer = setInterval(() => {
       if (document.hidden || scrollPos() > (vertical() ? track.clientHeight : window.innerWidth) || !pool.length) return;
       const img = imgs[Math.floor(Math.random() * imgs.length)];
       const next = pool.shift();
@@ -1027,12 +1036,88 @@
     }, 1100);
   }
 
+  /* ================= 3D stack (hero) ================= */
+  // Three popular logos per layer for first-time visitors; once you pick anything, it shows your own stack.
+  const FEATURED = new Map(LAYERS.map((l) => {
+    const inLayer = (id) => ITEMS.get(id).layer === l.id;
+    const ids = [...new Set([...MOSAIC.filter(inLayer), ...[...ITEMS.values()].filter((it) => it.pop && it.layer === l.id).map((it) => it.id)])];
+    return [l.id, ids.slice(0, 3)];
+  }));
+  let stack3d = null;
+  function syncStack() {
+    if (!stack3d) return;
+    const mine = state.sel.length > 0;
+    const sorted = ordered();
+    stack3d.setData(LAYERS.map((l) => {
+      const ids = mine ? sorted.filter((id) => ITEMS.get(id).layer === l.id) : FEATURED.get(l.id);
+      return { urls: ids.slice(0, 3).map(icon), count: mine ? ids.length : 0, ghost: mine && !ids.length };
+    }));
+    const layersUsed = new Set(state.sel.map((id) => ITEMS.get(id).layer)).size;
+    $(".s3-cap").innerHTML = mine
+      ? `<b>Your stack</b> · ${state.sel.length} card${state.sel.length > 1 ? "s" : ""} across ${layersUsed} of ${LAYERS.length} layers`
+      : `<b>Popular picks</b> in each layer · ${canHover() ? "click" : "tap"} one to explore`;
+  }
+  function loadStack3d() {
+    const intro = $(".intro"), host = $(".stack3d");
+    const probe = document.createElement("canvas");
+    if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) return;
+    intro.classList.add("s3-loading");
+    const give_up = setTimeout(() => intro.classList.remove("s3-loading"), 6000);
+    import(new URL("js/stack3d.js", document.baseURI).href)
+      .then((m) => m.createStack(host, {
+        layers: LAYERS, dark: isDark(),
+        reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        onPick: (id) => jump(`layer-${id}`),
+      }))
+      .then((s) => {
+        stack3d = s;
+        clearInterval(mosaicTimer);
+        intro.classList.add("has-3d");
+        syncStack();
+        onScroll();
+      })
+      .catch((err) => console.info("3D stack unavailable, showing the logo grid instead.", err && err.message))
+      .finally(() => { clearTimeout(give_up); intro.classList.remove("s3-loading"); });
+  }
+
+  /* ================= Spotlight: cards light up around the cursor ================= */
+  // One listener for the whole track. Only the grid under the cursor is updated, once per frame.
+  let litGrid = null, spotRaf = 0, spotE = null;
+  track.addEventListener("pointermove", (e) => {
+    if (!canHover()) return;
+    spotE = e;
+    if (!spotRaf) spotRaf = requestAnimationFrame(() => {
+      spotRaf = 0;
+      const g = spotE.target.closest && spotE.target.closest(".grid");
+      if (g !== litGrid) { if (litGrid) litGrid.classList.remove("lit"); litGrid = g; if (g) g.classList.add("lit"); }
+      if (!g) return;
+      for (const c of g.children) {
+        const r = c.getBoundingClientRect();
+        if (r.right < -200 || r.left > innerWidth + 200) continue;
+        c.style.setProperty("--mx", `${spotE.clientX - r.left}px`);
+        c.style.setProperty("--my", `${spotE.clientY - r.top}px`);
+      }
+    });
+  }, { passive: true });
+  track.addEventListener("pointerleave", () => { if (litGrid) litGrid.classList.remove("lit"); litGrid = null; });
+
+  /* ================= Magnetic call to action ================= */
+  for (const b of $$(".magnetic")) {
+    b.addEventListener("pointermove", (e) => {
+      if (!canHover()) return;
+      const r = b.getBoundingClientRect();
+      b.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.18}px ${(e.clientY - r.top - r.height / 2) * 0.3}px`;
+    });
+    b.addEventListener("pointerleave", () => { b.style.translate = ""; });
+  }
+
   /* ================= Boot ================= */
   $("#dock-empty").textContent = canHover() ? "Drop cards here" : "Tap a card to add it";
   layoutGrids();
   render();
   onScroll();
   startMosaic();
+  loadStack3d();
   let rz = 0;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { layoutGrids(); onScroll(); target = pos = track.scrollLeft; }, 120); });
   // Rotating a tablet or resizing past the phone breakpoint flips the scroll direction: stay on the same section.

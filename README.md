@@ -23,6 +23,8 @@ some pieces can't work together, and write down your reasons. Then you hand your
 | **Share links** | The whole blueprint, including your reasons, is encoded in the URL. No backend or account needed. |
 | **Light and dark mode** | Follows the system setting, remembers your choice and switches with a circular reveal animation. Dark logos get generated dark-mode variants. |
 | **Keyboard first** | ⌘K command menu, undo and redo (⌘Z / ⇧⌘Z), arrow keys, and a shortcuts screen (`?`). |
+| **Your stack, in 3D** | The home screen is a Three.js "exploded stack": nine glass layers carrying their logos. It follows your cursor, spreads apart as you scroll, rebuilds itself from your own picks, and every layer is a shortcut into that part of the journey. |
+| **Small, purposeful motion** | Cards light up around the cursor in their layer's colour, giant layer numbers drift past with pure-CSS scroll-driven animation, and the headline rises in word by word. All of it switches off with `prefers-reduced-motion`. |
 | **Works on any screen** | Sideways scrolling on desktop, a vertical journey on phones and upright tablets, and tap-to-open bottom sheets wherever there's no hover. |
 
 <table>
@@ -64,7 +66,8 @@ Requires Node 18 or newer. There are no dependencies to install.
 ## How it's built
 
 No framework, no bundler and no npm packages, on purpose. The whole app is plain HTML, CSS and JavaScript, which keeps
-it fast to load and easy to read.
+it fast to load and easy to read. The one exception is [Three.js](https://threejs.org), which the 3D hero loads from a CDN
+only once WebGL is confirmed. If it can't load, the page falls back to a flat logo grid and nothing else changes.
 
 ```
 index.html            page shell, sets the theme before first paint
@@ -73,6 +76,7 @@ js/data/*.js          the 802 cards, one array per technology
 js/guide.js           project types, templates, diagram layout, per-layer questions
 js/engine.js          the compatibility engine (runs in the browser and in Node)
 js/app.js             UI: horizontal track, cards, dock, tooltips, review, exports
+js/stack3d.js         the 3D hero (Three.js ES module, loaded on demand)
 tools/                data checks, engine tests, icon download, dark-logo generator, static server
 ```
 
@@ -106,6 +110,20 @@ SVG and works out which colours are dark and unsaturated:
 - **Dark details on top of colour** (the letters on the JavaScript square): left alone.
 
 It writes 229 dark variants, and the app switches image sources when the theme changes.
+
+### The 3D stack
+
+`js/stack3d.js` is a small, self-contained ES module. The app hands it the layers and the logos to show, and it calls
+back when a layer is picked:
+
+- **Geometry:** each layer is an extruded rounded rectangle with its own top and side materials, so the edge carries
+  the layer's colour. An orthographic camera looks at a corner, so the slabs read like an architecture diagram.
+- **Logos:** SVGs are drawn onto canvases and used as sprite textures. Tiles sit along each slab's front edges, the
+  part the slab above never hides.
+- **Labels are HTML,** projected from 3D every frame, so the text is crisp, uses the site's font and can be reached
+  with the keyboard.
+- **It only renders when needed:** the loop pauses when the hero is off screen or the tab is hidden, and with reduced
+  motion it draws only when something changes.
 
 ### Design decisions
 

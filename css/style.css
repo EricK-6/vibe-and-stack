@@ -34,6 +34,7 @@
   --toast-fg: #d4d4d8;
   --bad-ink: #991b1b;
   --shadow: rgba(10, 10, 10, .2);
+  --dot: rgba(10, 10, 10, .085);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -63,6 +64,7 @@
   --toast-fg: #b4b4bd;
   --bad-ink: #fca5a5;
   --shadow: rgba(0, 0, 0, .6);
+  --dot: rgba(255, 255, 255, .07);
   color-scheme: dark;
 }
 /* Layer colours are tuned for light backgrounds; lift them for text on dark. */
@@ -539,7 +541,69 @@ kbd.st { font-family: var(--mono); font-size: 11px; color: var(--muted); backgro
 }
 
 /* ---------- Phones: one vertical journey ---------- */
+
+/* ---------- Kinetic headline: each word rises out of its own clipping box ---------- */
+.hero > h1 { animation: none; }
+.kw { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .04em .12em; margin: 0 -.04em -.12em; }
+.kw > span { display: inline-block; transform-origin: 0 100%; animation: wordUp 1s var(--ease) backwards; animation-delay: calc(.08s + var(--d) * 65ms); }
+@keyframes wordUp { from { transform: translateY(110%) rotate(7deg); } }
+
+/* ---------- Magnetic call to action ---------- */
+.btn.magnetic { transition: translate .45s cubic-bezier(.2, .8, .2, 1), background .2s, color .2s, box-shadow .2s, transform .2s var(--ease); }
+
+/* ---------- Hero: dot grid + 3D exploded stack ---------- */
+.intro::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.6px); background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 50% 62% at 74% 46%, #000 15%, transparent 78%);
+          mask-image: radial-gradient(ellipse 50% 62% at 74% 46%, #000 15%, transparent 78%); }
+.intro > .hero { position: relative; z-index: 1; }
+.intro.s3-loading .mosaic { opacity: 0; }
+.stack3d { display: none; position: relative; flex: 1; min-width: 0; max-width: 640px; align-self: stretch; margin: -24px 0 -64px; }
+.intro.has-3d .mosaic { display: none; }
+.intro.has-3d .stack3d { display: block; animation: fade 1s var(--ease); }
+.s3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-x pan-y; }
+.s3-labels { position: absolute; inset: 0; pointer-events: none; }
+.s3-label { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 4px 9px 4px 4px; border: 0; border-radius: 999px;
+  background: transparent; font: 500 11.5px/1 var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; will-change: transform; transition: color .2s, background .2s; }
+.s3-label::before { content: ""; width: 14px; height: 1px; background: var(--line-2); transition: width .3s var(--ease), background .2s; }
+.s3-n { color: var(--faint); }
+.s3-k { color: var(--cx); font-weight: 600; }
+.s3-label.is-empty .s3-t { color: var(--faint); }
+.s3-label.on, .s3-label:hover, .s3-label:focus-visible { color: var(--ink); background: var(--soft); }
+.s3-label.on::before, .s3-label:hover::before { width: 24px; background: var(--cx); }
+.s3-label:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.s3-cap { position: absolute; left: 0; right: 120px; bottom: 76px; text-align: center; font-size: 12.5px; color: var(--muted); pointer-events: none; }
+.s3-cap b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Spotlight: a border glow (in the layer's colour) follows the cursor across a grid ---------- */
+.card::before, .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease); }
+.card::before { padding: 1px;
+  background: radial-gradient(180px circle at var(--mx, -500px) var(--my, -500px), color-mix(in srgb, var(--cx, var(--ink)) 80%, transparent), transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.card::after { background: radial-gradient(140px circle at var(--mx, -500px) var(--my, -500px), color-mix(in srgb, var(--cx, var(--ink)) 8%, transparent), transparent 70%); }
+.grid.lit .card::before, .grid.lit .card::after { opacity: 1; }
+.card.is-blocked::after { display: none; }
+
+/* ---------- Scroll-driven parallax: a giant layer number drifts past as you scroll (pure CSS) ---------- */
+.layer-panel { overflow: clip; }
+.layer-panel > .lp-main, .layer-panel > .lp-side { position: relative; z-index: 1; }
+.lp-ghost { position: absolute; right: -24px; bottom: 72px; font: 600 320px/.8 var(--font); letter-spacing: -.08em; color: transparent; pointer-events: none; user-select: none;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--cx) 20%, transparent); }
+@supports (animation-timeline: view()) {
+  .lp-ghost { animation: ghostX linear both; animation-timeline: view(inline); }
+}
+@keyframes ghostX { from { transform: translateX(40%); opacity: 0; } 35%, 65% { opacity: 1; } to { transform: translateX(-40%); opacity: 0; } }
+@keyframes ghostY { from { transform: translateY(35%); opacity: 0; } 35%, 65% { opacity: 1; } to { transform: translateY(-35%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lp-ghost { animation: none !important; } }
+
 @media (max-width: 900px) {
+  .stack3d { order: -1; flex: none; align-self: stretch; height: 340px; max-width: none; margin: -40px -18px -4px; }
+  .s3-cap { right: 0; bottom: 6px; font-size: 12px; }
+  .s3-label { font-size: 10.5px; padding: 3px 7px 3px 3px; gap: 5px; }
+  .intro::before { -webkit-mask-image: radial-gradient(ellipse 90% 30% at 50% 22%, #000 10%, transparent 80%); mask-image: radial-gradient(ellipse 90% 30% at 50% 22%, #000 10%, transparent 80%); }
+  .lp-ghost { font-size: 200px; right: -12px; top: 10px; bottom: auto; }
+  @supports (animation-timeline: view()) { .lp-ghost { animation-name: ghostY; animation-timeline: view(); } }
   :root { --topbar: 104px; }
   body { font-size: 15px; }
 
