@@ -205,6 +205,9 @@ export async function createStack(host, { layers, onPick, dark = false, reduced 
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hits = ray.intersectObjects(slabs.map((s) => s.group), true).filter((h) => h.object.userData.index !== undefined);
+    // A hovered slab slides towards you, so the one behind it can end up under the cursor too.
+    // Keep the hovered one while it's still hit: no flicker, and a click opens the layer you saw lift.
+    if (hovered >= 0 && hits.some((h) => h.object.userData.index === hovered)) return hovered;
     return hits.length ? hits[0].object.userData.index : -1;
   }
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
