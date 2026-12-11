@@ -355,7 +355,7 @@ img { display: block; }
 .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
 .sdot.ok { background: var(--ok); } .sdot.warn { background: var(--warn); }
 .dock-well { position: relative; flex: 1; min-width: 200px; height: 48px; border-radius: 14px; background: var(--well); display: flex; align-items: center; overflow: hidden; }
-#dock-chips { display: flex; align-items: center; gap: 6px; padding: 0 6px; overflow-x: auto; height: 100%; scrollbar-width: none;
+#dock-chips { display: flex; align-items: center; gap: 8px; padding: 0 8px; overflow-x: auto; height: 100%; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 22px), transparent); }
 #dock-chips::-webkit-scrollbar { display: none; }
 #dock-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--muted); pointer-events: none; padding: 0 18px; white-space: nowrap; }
@@ -364,8 +364,14 @@ img { display: block; }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 .chip:hover { transform: translateY(-2px) scale(1.08); }
 .chip img { width: 22px; height: 22px; object-fit: contain; pointer-events: none; }
-.chip .x { position: absolute; top: 1px; right: 1px; width: 15px; height: 15px; border: 0; border-radius: 50%; background: var(--ink); color: var(--on-ink); font-size: 10px; line-height: 1; display: none; place-items: center; cursor: pointer; padding: 0; }
-.chip:hover .x { display: grid; }
+/* Small remove badge on every chip: always visible, red on hover, with a larger invisible tap target */
+.chip .x { position: absolute; top: -4px; right: -4px; z-index: 1; width: 16px; height: 16px; border: 0; border-radius: 50%; padding: 0;
+  background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1px var(--line-2), 0 1px 3px var(--shadow);
+  font-size: 11px; font-weight: 600; line-height: 1; display: grid; place-items: center; cursor: pointer;
+  transition: background .15s, color .15s, transform .15s var(--ease); }
+.chip .x::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.chip .x:hover, .chip .x:focus-visible { background: var(--bad); color: #fff; box-shadow: none; transform: scale(1.12); }
+.chip .x:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .chip .wd { position: absolute; bottom: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 1.5px var(--surface); }
 .chip-sep { flex: none; width: 1px; height: 20px; background: var(--line-2); margin: 0 3px; }
 #dock.drag { transform: translateY(-4px) scale(1.02); box-shadow: 0 0 0 2px var(--ink), 0 30px 60px -18px var(--shadow); }
@@ -533,7 +539,6 @@ kbd.st { font-family: var(--mono); font-size: 11px; color: var(--muted); backgro
   .card.is-blocked:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
   .card:hover img, .tile:hover img { transform: none; }
   .tpl:hover, .mf-step:hover { transform: none; box-shadow: var(--lift); }
-  .chip .x { display: none !important; }
   #keys-btn { display: none; }
   /* Without hover, show the clash badge all the time */
   .card.is-conflict .mark.l, .card.is-breaks .mark.l { display: grid; width: 18px; height: 18px; background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn); font-size: 11px; }
