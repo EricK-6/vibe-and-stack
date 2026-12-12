@@ -21,7 +21,7 @@ some pieces can't work together, and write down your reasons. Then you hand your
 | **A compatibility engine that explains itself** | Cards that can't work together refuse to merge, and the app says why: *"Pinia needs Vue.js, but you chose React as your Frontend Framework."* Reasons follow chains of dependencies. |
 | **Think before you pick** | Each layer starts with the questions a senior engineer would ask. Tooltips suggest alternatives worth comparing. |
 | **Decision log** | Write a one-sentence reason for each choice. The review shows how many choices you've explained. |
-| **AI brief export** | One click copies a prompt that tells an AI assistant to use exactly your stack, explain its work and ask before adding anything. |
+| **AI brief export** | One click copies a prompt that tells an AI assistant to use exactly your stack, explain its work and ask before adding anything. Or download it as a `CLAUDE.md` for your project folder, so Claude Code follows your stack every session (rename it `AGENTS.md` for other assistants). |
 | **Share links** | The whole blueprint, including your reasons, is encoded in the URL. No backend or account needed. |
 | **Light and dark mode** | Follows the system setting, remembers your choice and switches with a circular reveal animation. Dark logos get generated dark-mode variants. |
 | **Keyboard first** | ⌘K command menu, undo and redo (⌘Z / ⇧⌘Z), arrow keys, and a shortcuts screen (`?`). |
@@ -60,7 +60,7 @@ some pieces can't work together, and write down your reasons. Then you hand your
 
 ```sh
 npm start          # http://localhost:5317
-npm run check      # validate the data and run the compatibility tests
+npm run check      # validate the data, icons and guide links, then run the compatibility tests
 ```
 
 Requires Node 18 or newer. There are no dependencies to install.

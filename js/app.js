@@ -23,28 +23,29 @@
 
   // sel: chosen card ids. why: the user's own reason for each choice (the decision log).
   const state = { sel: [], project: null, why: {} };
-  function applySaved(saved) {
+  // merge: keep the reasons you already wrote, and let the incoming ones win where both exist.
+  function applySaved(saved, merge) {
     state.sel = [];
     if (Array.isArray(saved.sel)) for (const id of saved.sel) if (ITEMS.has(id)) E.tryAdd(id, state.sel, false);
     state.project = saved.project && SB.projectTypes.some((p) => p.id === saved.project) ? saved.project : null;
-    state.why = {};
+    if (!merge) state.why = {};
     if (saved.why && typeof saved.why === "object") for (const [k, v] of Object.entries(saved.why)) if (ITEMS.has(k) && typeof v === "string") state.why[k] = v.slice(0, 280);
   }
   try { applySaved(JSON.parse(localStorage.getItem(STORE) || localStorage.getItem(OLD_STORE) || "{}")); } catch { /* ignore broken storage */ }
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage full or blocked */ } };
 
   // Undo / redo: snapshots of the selection, taken before every change.
+  // Changes that also rewrite the decision log (start over, open a shared link) snapshot the reasons too.
   const past = [], future = [];
-  const snap = () => ({ sel: state.sel.slice(), project: state.project });
-  function remember() { past.push(snap()); if (past.length > 60) past.shift(); future.length = 0; }
-  function undo() {
-    if (!past.length) { toast("info", "Nothing to undo."); return; }
-    future.push(snap()); Object.assign(state, past.pop()); render(); toast("info", "Undone.");
+  const snap = (withWhy) => Object.assign({ sel: state.sel.slice(), project: state.project }, withWhy ? { why: { ...state.why } } : {});
+  function remember(withWhy) { past.push(snap(withWhy)); if (past.length > 60) past.shift(); future.length = 0; }
+  function step(from, to, verb, done) {
+    if (!from.length) { toast("info", `Nothing to ${verb}.`); return; }
+    const s = from.pop();
+    to.push(snap(!!s.why)); Object.assign(state, s); render(); toast("info", done);
   }
-  function redo() {
-    if (!future.length) { toast("info", "Nothing to redo."); return; }
-    past.push(snap()); Object.assign(state, future.pop()); render(); toast("info", "Redone.");
-  }
+  const undo = () => step(past, future, "undo", "Undone.");
+  const redo = () => step(future, past, "redo", "Redone.");
   const undoAction = { label: "Undo", run: () => undo() };
 
   const track = $("#track");
@@ -173,10 +174,11 @@
     const grid = $(".grid", el);
     cat.items.forEach((t, i) => {
       const it = ITEMS.get(t[0]);
-      const card = h(`<button class="card" draggable="${canHover()}" data-id="${it.id}" aria-pressed="false" aria-label="${esc(it.name)}" style="--i:${Math.min(i, 30)}">
+      const card = h(`<button class="card" draggable="${canHover()}" data-id="${it.id}" aria-pressed="false" aria-label="${esc(it.name)}" aria-describedby="st-${it.id}" style="--i:${Math.min(i, 30)}">
         <span class="mark l"></span><span class="mark r"></span>${it.pop ? '<span class="pop" title="Popular choice"></span>' : ""}
         <img src="${icon(it.id)}" alt="" loading="lazy" decoding="async" draggable="false">
         <span class="name">${esc(it.name)}</span>
+        <span class="sr-only" id="st-${it.id}"></span>
       </button>`);
       grid.append(card);
       cardEls.set(it.id, card);
@@ -194,6 +196,7 @@
         </div>
         <div class="review-actions">
           <button class="btn btn-primary" id="copy-brief" title="A prompt that tells your AI assistant to follow your stack">Copy AI brief</button>
+          <button class="btn" id="dl-claude" title="A project file Claude Code reads every session (other assistants: rename it AGENTS.md)">CLAUDE.md</button>
           <button class="btn" id="share">Share link</button>
           <button class="btn" id="copy-md">Markdown</button>
           <button class="btn" id="dl-json">JSON</button>
@@ -335,6 +338,7 @@
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); closeModal(); openSearch(); return; }
     if (e.key === "Escape") { closeModal(); closeSheet(); closeSearch(true); return; }
+    if (e.key === "Tab") { const box = $(".modal-backdrop .modal") || $(".sheet-backdrop:not(.out) .sheet"); if (box) trapTab(e, box); return; }
     if ((e.target.matches && e.target.matches("input, textarea")) || document.querySelector(".modal-backdrop, .sheet-backdrop")) return;
     if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod || e.altKey) return;
@@ -357,10 +361,12 @@
     evals = new Map();
     for (const id of ITEMS.keys()) evals.set(id, E.evaluate(id, state.sel, base));
     for (const [id, card] of cardEls) {
-      const st = evals.get(id).state;
+      const ev = evals.get(id);
       card.classList.remove("is-selected", "is-ok", "is-swap", "is-blocked", "is-conflict", "is-breaks");
-      card.classList.add(`is-${st}`);
-      card.setAttribute("aria-pressed", st === "selected");
+      card.classList.add(`is-${ev.state}`);
+      card.setAttribute("aria-pressed", ev.state === "selected");
+      const d = card.lastElementChild, text = stateText(ev);
+      if (d.textContent !== text) d.textContent = text;
     }
     const byCat = new Map();
     for (const id of state.sel) { const c = ITEMS.get(id).cat; if (!byCat.has(c)) byCat.set(c, []); byCat.get(c).push(id); }
@@ -377,6 +383,18 @@
     renderReview(base);
     syncStack();
     save();
+  }
+
+  // What the colours on a card mean, in words, for screen readers (the card's aria-describedby).
+  function stateText(ev) {
+    switch (ev.state) {
+      case "selected": return "In your blueprint.";
+      case "blocked": return `Locked. ${E.explain(ev.reason)}`;
+      case "conflict": return `Clashes with your picks. ${E.explain(ev.reason)}`;
+      case "breaks": return `Clashes with your picks. ${ev.broken.map(E.explain).join(" ")}`;
+      case "swap": return `Compatible. Replaces ${ITEMS.get(ev.occupant).name}.`;
+      default: return "Compatible.";
+    }
   }
 
   function renderReco() {
@@ -575,17 +593,39 @@
   }
 
   /* ================= Modal ================= */
-  function closeModal() { const m = $(".modal-backdrop"); if (m) m.remove(); }
+  // Dialogs keep Tab inside themselves and hand focus back to whatever opened them.
+  let modalOpener = null;
+  function closeModal(restore = true) {
+    const m = $(".modal-backdrop");
+    if (!m) return;
+    m.remove();
+    if (restore && modalOpener && modalOpener.isConnected) modalOpener.focus({ preventScroll: true });
+    modalOpener = null;
+  }
+  function mountModal(m, focusSel) {
+    const opener = $(".modal-backdrop") ? modalOpener : document.activeElement;
+    closeModal(false);
+    modalOpener = opener;
+    $("#modal-root").append(m);
+    $(focusSel, m).focus();
+  }
+  function trapTab(e, box) {
+    const f = $$("button:not([disabled]), input, textarea, select, a[href], [tabindex]:not([tabindex='-1'])", box);
+    if (!f.length) return;
+    const first = f[0], last = f.at(-1), at = document.activeElement;
+    if (!box.contains(at) || (e.shiftKey && at === first) || (!e.shiftKey && at === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  }
   function openModal(html, onConfirm, label) {
-    closeModal();
     const m = h(`<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true">${html}
       <div class="modal-actions"><button class="btn" data-m="cancel">Cancel</button><button class="btn btn-primary" data-m="ok">${esc(label)}</button></div></div></div>`);
     m.addEventListener("click", (e) => {
       if (e.target === m || e.target.closest("[data-m=cancel]")) closeModal();
       else if (e.target.closest("[data-m=ok]")) { closeModal(); onConfirm(); }
     });
-    $("#modal-root").append(m);
-    $("[data-m=ok]", m).focus();
+    mountModal(m, "[data-m=ok]");
   }
   function openReplaceModal(id, ev, fromEl) {
     const it = ITEMS.get(id);
@@ -651,13 +691,17 @@
   }
 
   /* ================= Bottom sheet (touch screens) ================= */
+  let sheetOpener = null;
   function closeSheet() {
-    const s = $(".sheet-backdrop");
+    const s = $(".sheet-backdrop:not(.out)");
     if (!s) return;
     s.classList.add("out");
     setTimeout(() => s.remove(), 220);
+    if (sheetOpener && sheetOpener.isConnected) sheetOpener.focus({ preventScroll: true });
+    sheetOpener = null;
   }
   function openSheet(id) {
+    if (!$(".sheet-backdrop:not(.out)")) sheetOpener = document.activeElement;
     $$(".sheet-backdrop").forEach((x) => x.remove());
     const it = ITEMS.get(id);
     const ev = evals.get(id) || E.evaluate(id, state.sel);
@@ -687,6 +731,7 @@
     panel.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); panel.style.transform = `translateY(${dy}px)`; }, { passive: true });
     panel.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; if (dy > 90) closeSheet(); else panel.style.transform = ""; });
     document.body.append(sheet);
+    $(".sheet-actions .btn", sheet).focus({ preventScroll: true });
   }
 
   track.addEventListener("mouseover", (e) => {
@@ -739,8 +784,9 @@
     if (e.target.closest("#theme-btn")) { toggleTheme(e); return; }
     if (e.target.closest("#keys-btn")) { showShortcuts(); return; }
     if (e.target.closest("#dl-json")) { downloadJson(); return; }
+    if (e.target.closest("#dl-claude")) { downloadClaudeMd(); return; }
     if (e.target.closest("#reset") && state.sel.length) {
-      openModal(`<h3>Start over?</h3><p>This removes all ${state.sel.length} cards from your blueprint.</p>`, () => { remember(); state.sel = []; render(); jump("intro"); toast("info", "Blueprint cleared.", undoAction); }, "Clear blueprint");
+      openModal(`<h3>Start over?</h3><p>This removes all ${state.sel.length} cards from your blueprint, and the reasons you wrote for them.</p>`, () => { remember(true); state.sel = []; state.why = {}; render(); jump("intro"); toast("info", "Blueprint cleared.", undoAction); }, "Clear blueprint");
     }
   });
 
@@ -811,6 +857,7 @@
       { id: "theme", ic: isDark() ? "☀" : "☾", t: `Switch to ${isDark() ? "light" : "dark"} mode`, s: "Appearance", kw: "theme dark light night colour color", k: "T", run: () => toggleTheme() },
       { id: "review", ic: "◎", t: "Go to your blueprint", s: "Review, decision log and exports", k: "R", run: () => jump("review") },
       { id: "brief", ic: "✦", t: "Copy AI brief", s: "A prompt that makes your AI follow your stack", run: () => copyBrief() },
+      { id: "claude-md", ic: "⇣", t: "Download CLAUDE.md", s: "Project rules your AI reads every session", kw: "agents.md export file claude code", run: () => downloadClaudeMd() },
       { id: "share", ic: "↗", t: "Copy share link", s: "Your blueprint in a URL", run: () => copyShareLink() },
       { id: "undo", ic: "↶", t: "Undo last change", s: past.length ? `${past.length} step${past.length > 1 ? "s" : ""} available` : "Nothing to undo yet", k: "⌘Z", run: () => undo() },
       { id: "templates", ic: "▦", t: "Browse templates", s: "Start from a proven stack", run: () => jump("templates") },
@@ -906,11 +953,8 @@
     if (warns.length || tips.length) md += `## Open items\n\n` + [...warns, ...tips].map((x) => `- [ ] ${plain(x.text)}`).join("\n") + "\n\n";
     return md + `_Designed with V&S: Vibe & Stack._\n`;
   }
-  // A prompt for an AI coding assistant: the human made the decisions, the AI follows them.
-  function toBrief() {
-    const p = SB.projectTypes.find((t) => t.id === state.project);
-    const lines = [];
-    lines.push(`I'm building ${p ? `a ${p.label.toLowerCase()}` : "a software project"}. I have already designed the architecture myself, and I want you to follow it.`);
+  // The parts shared by the chat brief and the CLAUDE.md file: the stack, open questions and the rules.
+  function briefBody(lines) {
     lines.push("", "## My stack");
     for (const [l, cats] of stackLines()) {
       lines.push(`### ${l.name}`);
@@ -924,6 +968,21 @@
       "- Before writing code, outline the folder structure and the main modules so I can check them.",
       "- Explain your choices in plain language. I want to understand the code, not just run it.",
       "- Keep secrets such as API keys in environment variables, never in the code.");
+    return lines;
+  }
+  const building = () => { const p = SB.projectTypes.find((t) => t.id === state.project); return p ? p.phrase : "a software project"; };
+  // A prompt for an AI coding assistant: the human made the decisions, the AI follows them.
+  function toBrief() {
+    const lines = [`I'm building ${building()}. I have already designed the architecture myself, and I want you to follow it.`];
+    return briefBody(lines).join("\n") + "\n";
+  }
+  // The same brief as a project file. Claude Code reads CLAUDE.md at the start of every session,
+  // so the stack rules hold without pasting anything. Other assistants read the same text as AGENTS.md.
+  function toClaudeMd() {
+    const lines = ["# Project architecture", "",
+      `This is ${building()}. I designed the architecture myself, and every change here should follow it.`];
+    briefBody(lines);
+    lines.push("", "_Designed with V&S: Vibe & Stack. Update this file when the stack changes._");
     return lines.join("\n") + "\n";
   }
   async function copyText(text, okMsg) {
@@ -951,10 +1010,10 @@
   function openSharedFromHash() {
     const m = location.hash.match(/^#b=([\w-]+)$/);
     if (!m) return;
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", location.pathname + location.search);
     let data;
     try { data = b64.dec(m[1]); } catch { toast("bad", "That share link is broken."); return; }
-    const apply = () => { remember(); applySaved(data); render(); toast("ok", `Opened a shared blueprint with <b>${state.sel.length}</b> cards.`, undoAction); setTimeout(() => jump("review"), 400); };
+    const apply = () => { remember(true); applySaved(data, true); render(); toast("ok", `Opened a shared blueprint with <b>${state.sel.length}</b> cards.`, undoAction); setTimeout(() => jump("review"), 400); };
     if (state.sel.length) openModal(`<h3>Open shared blueprint?</h3><p>This replaces the ${state.sel.length} cards in your current blueprint. You can undo it afterwards.</p>`, apply, "Open it");
     else apply();
   }
@@ -964,9 +1023,17 @@
       generator: "V&S: Vibe & Stack", project: state.project, createdAt: new Date().toISOString(),
       layers: stackLines().map(([l, cats]) => ({ layer: l.name, categories: cats.map(([c, ids]) => ({ category: c.name, picks: ids.map((id) => ({ id, name: ITEMS.get(id).name, why: why(id) || null })) })) }))
     };
+    download("vibe-and-stack-blueprint.json", JSON.stringify(data, null, 2), "application/json");
+  }
+  function downloadClaudeMd() {
+    if (!state.sel.length) { toast("info", "Add some cards first. CLAUDE.md describes your stack."); return; }
+    download("CLAUDE.md", toClaudeMd(), "text/markdown");
+    toast("ok", "<b>CLAUDE.md downloaded.</b> Put it in your project's root folder. Claude Code reads it every session; for other assistants, rename it AGENTS.md.");
+  }
+  function download(name, text, type) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = "vibe-and-stack-blueprint.json";
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -974,6 +1041,7 @@
   /* ================= Theme ================= */
   function setTheme(t) {
     document.documentElement.dataset.theme = t;
+    for (const m of $$('meta[name="theme-color"]')) m.content = t === "dark" ? "#0a0a0b" : "#fafafa";
     try { localStorage.setItem(THEME_KEY, t); } catch { /* ignore */ }
     for (const img of document.images) {
       const m = (img.getAttribute("src") || "").match(/^assets\/icons(?:-dark)?\/(.+)\.svg$/);
@@ -1001,14 +1069,12 @@
   function showShortcuts() {
     const rows = [[["⌘", "K"], "Search technologies and actions"], [["/"], "Search"], [["←", "→"], "Scroll sideways"], [["PgUp", "PgDn"], "Previous / next section"],
       [["Home", "End"], "Start / your blueprint"], [["R"], "Go to your blueprint"], [["T"], "Toggle dark mode"], [["⌘", "Z"], "Undo"], [["⇧", "⌘", "Z"], "Redo"], [["Esc"], "Close"], [["?"], "This list"]];
-    closeModal();
     const m = h(`<div class="modal-backdrop"><div class="modal keys" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
       <h3>Keyboard shortcuts</h3>
       <div class="keys-list">${rows.map(([k, d]) => `<div class="kr"><span>${d}</span><span>${k.map((x) => `<kbd>${x}</kbd>`).join("")}</span></div>`).join("")}</div>
       <div class="modal-actions"><button class="btn btn-primary" data-m="cancel">Got it</button></div></div></div>`);
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-m]")) closeModal(); });
-    $("#modal-root").append(m);
-    $("[data-m]", m).focus();
+    mountModal(m, "[data-m]");
   }
 
   /* ================= Toasts ================= */
@@ -1134,5 +1200,5 @@
   $("#theme-btn").setAttribute("aria-pressed", isDark());
   openSharedFromHash();
   window.addEventListener("hashchange", openSharedFromHash);
-  window.__vibestack = { state, E, jump, goToCard, toggleTheme, undo, brief: toBrief, markdown: toMarkdown };
+  window.__vibestack = { state, E, jump, goToCard, toggleTheme, undo, brief: toBrief, markdown: toMarkdown, claudeMd: toClaudeMd };
 })();

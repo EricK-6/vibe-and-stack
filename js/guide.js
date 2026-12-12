@@ -16,27 +16,27 @@ SB.tagLabels = {
 };
 
 SB.projectTypes = [
-  { id: "website", emoji: "📰", label: "Website or blog",
+  { id: "website", emoji: "📰", label: "Website or blog", phrase: "a website or blog",
     cats: ["design", "web-basics", "meta", "styling", "cms", "hosting", "analytics", "collab", "storage"] },
-  { id: "saas", emoji: "💻", label: "Web app / SaaS",
+  { id: "saas", emoji: "💻", label: "Web app / SaaS", phrase: "a web app (SaaS)",
     cats: ["design", "fe-lang", "fe-framework", "meta", "styling", "state", "be-lang", "be-framework", "api", "auth", "sql-db", "orm", "cache", "hosting", "cicd", "collab", "observability", "testing", "payments", "comms", "analytics"] },
-  { id: "shop", emoji: "🛒", label: "Online store",
+  { id: "shop", emoji: "🛒", label: "Online store", phrase: "an online store",
     cats: ["design", "fe-framework", "meta", "styling", "cms", "payments", "sql-db", "search", "storage", "comms", "analytics", "hosting", "auth", "security"] },
-  { id: "mobile", emoji: "📱", label: "Mobile app",
+  { id: "mobile", emoji: "📱", label: "Mobile app", phrase: "a mobile app",
     cats: ["design", "mobile", "mobile-tools", "baas", "auth", "api", "nosql", "sql-db", "storage", "comms", "analytics", "payments", "observability", "testing"] },
-  { id: "desktop", emoji: "🖥️", label: "Desktop app",
+  { id: "desktop", emoji: "🖥️", label: "Desktop app", phrase: "a desktop app",
     cats: ["design", "fe-lang", "fe-framework", "styling", "state", "desktop", "sql-db", "testing", "cicd", "collab"] },
-  { id: "game", emoji: "🎮", label: "Game",
+  { id: "game", emoji: "🎮", label: "Game", phrase: "a game",
     cats: ["design", "game", "graphics", "be-lang", "api", "cache", "nosql", "analytics", "payments", "collab"] },
-  { id: "ai", emoji: "🤖", label: "AI / chatbot app",
+  { id: "ai", emoji: "🤖", label: "AI / chatbot app", phrase: "an AI or chatbot app",
     cats: ["fe-framework", "meta", "styling", "be-lang", "be-framework", "ai-api", "llm-tools", "vectordb", "ml", "sql-db", "api", "auth", "hosting", "observability"] },
-  { id: "data", emoji: "📊", label: "Data & analytics",
+  { id: "data", emoji: "📊", label: "Data & analytics", phrase: "a data and analytics project",
     cats: ["be-lang", "be-tools", "sql-db", "warehouse", "pipelines", "messaging", "ml", "cloud", "iac", "observability"] },
-  { id: "micro", emoji: "🧱", label: "APIs & microservices",
+  { id: "micro", emoji: "🧱", label: "APIs & microservices", phrase: "a set of APIs and microservices",
     cats: ["be-lang", "runtime", "be-framework", "api", "gateway", "auth", "sql-db", "nosql", "cache", "messaging", "containers", "cloud", "compute", "iac", "cicd", "observability", "testing", "security"] },
-  { id: "iot", emoji: "📡", label: "IoT / hardware",
+  { id: "iot", emoji: "📡", label: "IoT / hardware", phrase: "an IoT or hardware project",
     cats: ["iot", "be-lang", "api", "specialdb", "messaging", "cloud", "observability", "graphics"] },
-  { id: "web3", emoji: "⛓️", label: "Web3 / blockchain",
+  { id: "web3", emoji: "⛓️", label: "Web3 / blockchain", phrase: "a Web3 or blockchain app",
     cats: ["web3", "fe-lang", "fe-framework", "meta", "styling", "api", "hosting", "security"] }
 ];
 
