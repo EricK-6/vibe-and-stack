@@ -70,7 +70,7 @@
 
   function buildIntro() {
     const tiles = MOSAIC.slice(0, 24).map((id, i) => (i === 5 || i === 18) ? `<div class="tile ghost"></div>` : `<div class="tile"><img src="${icon(id)}" alt="" data-id="${id}"></div>`).join("");
-    const el = h(`<section class="panel intro" data-panel="intro">
+    const el = h(`<section class="panel intro" data-panel="intro" data-native-scroll="y">
       <div class="hero">
         <div class="eyebrow"><span class="live"></span>${ITEMS.size} technologies · ${CAT_LIST.length} categories · ${LAYERS.length} layers</div>
         <h1 aria-label="You pick the stack. AI brings the vibes.">${kinetic("You pick the stack.")} <span class="dim">${kinetic("AI brings the vibes.", 4)}</span></h1>
@@ -1012,7 +1012,9 @@
     if (!m) return;
     history.replaceState(null, "", location.pathname + location.search);
     let data;
-    try { data = b64.dec(m[1]); } catch { toast("bad", "That share link is broken."); return; }
+    try { data = b64.dec(m[1]); } catch { data = null; }
+    // Valid JSON that isn't an object (null, 5, "x") would crash applySaved and stop the hashchange listener being added.
+    if (!data || typeof data !== "object" || Array.isArray(data)) { toast("bad", "That share link is broken."); return; }
     const apply = () => { remember(true); applySaved(data, true); render(); toast("ok", `Opened a shared blueprint with <b>${state.sel.length}</b> cards.`, undoAction); setTimeout(() => jump("review"), 400); };
     if (state.sel.length) openModal(`<h3>Open shared blueprint?</h3><p>This replaces the ${state.sel.length} cards in your current blueprint. You can undo it afterwards.</p>`, apply, "Open it");
     else apply();
